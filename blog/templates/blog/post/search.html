@@ -1,0 +1,24 @@
+{% extends "blog/base.html" %}
+{% block title %}Поиск{% endblock %}
+{% block content %}
+    <h1>Поиск по блогу</h1>
+    <form method="get">
+        <input type="text" name="query" value="{{ query }}" placeholder="Введите запрос...">
+        <button type="submit">Искать</button>
+    </form>
+
+    {% if query %}
+        <h2>Результаты по запросу «{{ query }}»</h2>
+        {% for post in results %}
+            <h3>
+                <a href="{% url 'blog:post_detail' post.publish.year post.publish.month post.publish.day post.slug %}">
+                    {{ post.title }}
+                </a>
+            </h3>
+            <p class="date">Опубликован {{ post.publish }} автором {{ post.author }}</p>
+            {{ post.body|truncatewords:30|linebreaks }}
+        {% empty %}
+            <p>По вашему запросу ничего не найдено.</p>
+        {% endfor %}
+    {% endif %}
+{% endblock %}

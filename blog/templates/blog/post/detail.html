@@ -1,0 +1,30 @@
+{% extends "blog/base.html" %}
+{% block title %}{{ post.title }}{% endblock %}
+{% block content %}
+    <h1>{{ post.title }}</h1>
+    <p class="date">Опубликован {{ post.publish }} автором {{ post.author }}</p>
+    {{ post.body|linebreaks }}
+
+    <section id="comments">
+        <h3>Комментарии</h3>
+        {% for comment in comments %}
+            <article>
+                <p><strong>{{ comment.name }}</strong> — {{ comment.created }}</p>
+                <p>{{ comment.body|linebreaks }}</p>
+            </article>
+        {% empty %}
+            <p>Комментариев пока нет.</p>
+        {% endfor %}
+
+        {% if new_comment %}
+            <p>Ваш комментарий добавлен.</p>
+        {% endif %}
+
+        <h3>Добавить комментарий</h3>
+        <form method="post">
+            {% csrf_token %}
+            {{ comment_form.as_p }}
+            <button type="submit">Отправить</button>
+        </form>
+    </section>
+{% endblock %}

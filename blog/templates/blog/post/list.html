@@ -1,0 +1,29 @@
+{% extends "blog/base.html" %}
+{% block title %}Мой блог{% endblock %}
+{% block content %}
+    <h1>Мой блог</h1>
+    <p><a href="{% url 'blog:post_search' %}">Поиск по блогу</a></p>
+    {% for post in page_obj %}
+        <h2>
+            <a href="{% url 'blog:post_detail' post.publish.year post.publish.month post.publish.day post.slug %}">
+                {{ post.title }}
+            </a>
+        </h2>
+        <p class="date">Опубликован {{ post.publish }} автором {{ post.author }}</p>
+        {{ post.body|truncatewords:30|linebreaks }}
+    {% empty %}
+        <p>Постов пока нет.</p>
+    {% endfor %}
+
+    {% if page_obj.has_other_pages %}
+        <nav class="pagination">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}">← Назад</a>
+            {% endif %}
+            <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}">Вперёд →</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}
