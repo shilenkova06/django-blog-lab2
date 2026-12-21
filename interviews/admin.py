@@ -1,4 +1,7 @@
 from django.contrib import admin
+from import_export import fields, resources
+from import_export.admin import ExportMixin
+from simple_history.admin import SimpleHistoryAdmin
 from .models import (
     Role, ServiceUser, Company, Skill, Vacancy,
     VacancySkill, Interview, Question, InterviewQuestion, Feedback
@@ -61,8 +64,22 @@ class SkillAdmin(admin.ModelAdmin):
     description_preview.short_description = "Краткое описание"
 
 
+
+class VacancyResource(resources.ModelResource):
+    title = fields.Field(attribute='title', column_name='Название вакансии')
+    company = fields.Field(attribute='company__name', column_name='Компания')
+    status = fields.Field(attribute='get_status_display', column_name='Статус')
+    requirements = fields.Field(attribute='requirements', column_name='Требования')
+
+    class Meta:
+        model = Vacancy
+        fields = ('id', 'title', 'company', 'status', 'description',
+                  'requirements', 'created_at', 'updated_at')
+        export_order = fields
+
+
 @admin.register(Vacancy)
-class VacancyAdmin(admin.ModelAdmin):
+class VacancyAdmin(ExportMixin, SimpleHistoryAdmin):
     list_display = ("id", "title", "company", "status", "skills_count", "created_at")
     list_display_links = ("id", "title")
     list_filter = ("status", "company", "created_at")
@@ -71,6 +88,7 @@ class VacancyAdmin(admin.ModelAdmin):
     readonly_fields = ("created_at", "updated_at")
     date_hierarchy = "created_at"
     inlines = [VacancySkillInline]
+    resource_classes = [VacancyResource]
 
     @admin.display(description="Количество навыков")
     def skills_count(self, obj):
@@ -111,8 +129,25 @@ class FeedbackInline(admin.TabularInline):
     raw_id_fields = ("author",)
 
 
+
+class InterviewResource(resources.ModelResource):
+    vacancy = fields.Field(attribute='vacancy__title', column_name='Вакансия')
+    candidate = fields.Field(attribute='candidate__email', column_name='Кандидат')
+    interviewer = fields.Field(attribute='interviewer__email', column_name='Интервьюер')
+    format = fields.Field(attribute='get_format_display', column_name='Формат')
+    status = fields.Field(attribute='get_status_display', column_name='Статус')
+    scheduled_at = fields.Field(attribute='scheduled_at', column_name='Дата и время')
+    duration_minutes = fields.Field(attribute='duration_minutes', column_name='Длительность, минут')
+
+    class Meta:
+        model = Interview
+        fields = ('id', 'vacancy', 'candidate', 'interviewer', 'format',
+                  'status', 'scheduled_at', 'duration_minutes')
+        export_order = fields
+
+
 @admin.register(Interview)
-class InterviewAdmin(admin.ModelAdmin):
+class InterviewAdmin(ExportMixin, SimpleHistoryAdmin):
     list_display = ("id", "vacancy", "candidate", "interviewer", "format",
                     "status", "scheduled_at", "duration_minutes")
     list_display_links = ("id", "vacancy")
@@ -122,6 +157,7 @@ class InterviewAdmin(admin.ModelAdmin):
     readonly_fields = ("created_at", "updated_at")
     date_hierarchy = "scheduled_at"
     inlines = [InterviewQuestionInline, FeedbackInline]
+    resource_classes = [InterviewResource]
 
 
 @admin.register(InterviewQuestion)

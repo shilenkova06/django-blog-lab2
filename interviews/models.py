@@ -1,4 +1,5 @@
 from django.db import models
+from simple_history.models import HistoricalRecords
 from django.contrib.auth.models import Permission
 
 
@@ -106,6 +107,8 @@ class Vacancy(models.Model):
         Skill, through="VacancySkill", related_name="vacancies",
         verbose_name="навыки"
     )
+
+    history = HistoricalRecords()
 
     class Meta:
         db_table = "vacancies"
@@ -223,6 +226,8 @@ class Interview(models.Model):
         verbose_name="вопросы"
     )
 
+    history = HistoricalRecords()
+
     class Meta:
         db_table = "interviews"
         verbose_name = "собеседование"
@@ -275,6 +280,8 @@ class Feedback(models.Model):
     comment = models.TextField(verbose_name="комментарий")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="дата создания")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="дата изменения")
+
+    history = HistoricalRecords()
 
     class Meta:
         db_table = "feedback"
