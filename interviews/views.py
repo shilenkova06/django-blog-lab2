@@ -186,3 +186,21 @@ def vacancy_add(request):
     else:
         form = VacancyForm()
     return render(request, 'interviews/vacancy_add.html', {'form': form})
+
+
+def template_demo(request):
+    """Демонстрация возможностей шаблонизатора Django."""
+    from django.db.models import Count
+    vacancies = Vacancy.objects.select_related('company')[:5]
+    companies = Company.objects.annotate(vacancy_count=Count('vacancies')).filter(vacancy_count__gt=0)[:6]
+    context = {
+        'vacancies': vacancies,
+        'title': 'Демонстрация шаблонизатора',
+        'count': Vacancy.objects.count(),
+        'user_name': 'Олеся',
+        'long_text': 'Это очень длинный текст, который нужно обрезать фильтром truncatechars.',
+        'number': 12345.678,
+        'chart_labels': [c.name for c in companies],
+        'chart_values': [c.vacancy_count for c in companies],
+    }
+    return render(request, 'interviews/template_demo.html', context)

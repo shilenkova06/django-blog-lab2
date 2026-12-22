@@ -1,0 +1,73 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>{{ title }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <h1><i class="bi bi-person-badge"></i> {{ title }}</h1>
+
+    <h2 class="mt-4"><i class="bi bi-list-ul"></i> 1. Цикл for</h2>
+    <ul class="list-group">
+        {% for vacancy in vacancies %}
+            <li class="list-group-item">{{ vacancy.title }} — {{ vacancy.company.name }}</li>
+        {% empty %}
+            <li class="list-group-item">Вакансий нет.</li>
+        {% endfor %}
+    </ul>
+
+    <h2 class="mt-4"><i class="bi bi-question-circle"></i> 2. Условие if</h2>
+    {% if count > 10 %}
+        <p class="alert alert-success">Вакансий больше 10: {{ count }}</p>
+    {% elif count > 0 %}
+        <p class="alert alert-warning">Вакансий немного: {{ count }}</p>
+    {% else %}
+        <p class="alert alert-danger">Вакансий нет.</p>
+    {% endif %}
+
+    <h2 class="mt-4"><i class="bi bi-funnel"></i> 3. Фильтры</h2>
+    <ul class="list-group">
+        <li class="list-group-item">Длина названия: {{ title|length }}</li>
+        <li class="list-group-item">Обрезанный текст: {{ long_text|truncatechars:20 }}</li>
+        <li class="list-group-item">Число с форматом: {{ number|floatformat:2 }}</li>
+        <li class="list-group-item">Имя с заглавной: {{ user_name|capfirst }}</li>
+        <li class="list-group-item">Дата: {{ "2026-12-22"|date:"d.m.Y" }}</li>
+    </ul>
+
+    <h2 class="mt-4"><i class="bi bi-tags"></i> 4. Теги</h2>
+    <p>Ссылка через url: <a href="{% url 'interviews:home' %}" class="btn btn-primary">На главную</a></p>
+    <p>Комментарий: {# это комментарий, он не выводится #}</p>
+
+    <h2 class="mt-4"><i class="bi bi-arrow-repeat"></i> 5. Цикл с forloop</h2>
+    <ol class="list-group list-group-numbered">
+        {% for vacancy in vacancies %}
+            <li class="list-group-item">{{ vacancy.title }}</li>
+        {% endfor %}
+    </ol>
+
+    <h2 class="mt-4"><i class="bi bi-bar-chart"></i> 6. График вакансий по компаниям</h2>
+    <canvas id="vacancyChart" width="400" height="200"></canvas>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+    const ctx = document.getElementById('vacancyChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: {{ chart_labels|safe }},
+            datasets: [{
+                label: 'Количество вакансий',
+                data: {{ chart_values|safe }},
+                backgroundColor: 'rgba(54, 162, 235, 0.6)'
+            }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+    });
+    </script>
+</div>
+</body>
+</html>
