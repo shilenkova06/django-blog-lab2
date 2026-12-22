@@ -1,3 +1,127 @@
 from django.shortcuts import render
 
 # Create your views here.
+
+
+from django.db.models import Count, Avg, Q
+from django.utils import timezone
+from .models import Vacancy, Interview, Feedback, Company, Question
+
+
+def home(request):
+    """Главная страница: виджеты, вакансии, компании, интервью, вопросы."""
+    # Поиск по вакансиям
+    keyword = request.GET.get('keyword', '').strip()
+    code = request.GET.get('code', '').strip()
+    interview_format = request.GET.get('format', '').strip()
+
+    # 1. Открытые вакансии (filter + annotate)
+    vacancies = (
+        Vacancy.objects
+        .filter(status=Vacancy.Status.OPEN)
+        .select_related('company')
+        .prefetch_related('skills')
+        .annotate(skill_count=Count('skills', distinct=True))
+    )
+
+    if code:
+        vacancies = vacancies.filter(code__icontains=code)
+    if keyword:
+        vacancies = vacancies.filter(
+            Q(title__icontains=keyword) | Q(skills__name__icontains=keyword)
+        ).distinct()
+    if interview_format in dict(Interview.Format.choices):
+        vacancies = vacancies.filter(interviews__format=interview_format).distinct()
+
+    vacancies = vacancies.order_by('-created_at')[:9]
+
+    # 2. Будущие интервью (filter + exclude + select_related)
+    upcoming = (
+        Interview.objects
+        .filter(status=Interview.Status.PLANNED, scheduled_at__gte=timezone.now())
+        .exclude(vacancy__status=Vacancy.Status.CLOSED)
+        .select_related('vacancy__company')[:4]
+    )
+
+    # 3. Компании с открытыми вакансиями (annotate + filter)
+    companies = (
+        Company.objects
+        .annotate(
+            open_vacancies=Count(
+                'vacancies',
+                filter=Q(vacancies__status=Vacancy.Status.OPEN),
+                distinct=True,
+            )
+        )
+        .filter(open_vacancies__gt=0)
+        .order_by('-open_vacancies', 'name')[:5]
+    )
+
+    # 4. Вопросы (exclude)
+    questions = Question.objects.exclude(category=Question.Category.GENERAL)[:3]
+
+    # 5. Агрегаты (aggregate)
+    vacancy_totals = Vacancy.objects.aggregate(
+        total=Count('id'),
+        open=Count('id', filter=Q(status=Vacancy.Status.OPEN)),
+    )
+    planned_count = Interview.objects.filter(
+        status=Interview.Status.PLANNED,
+        scheduled_at__gte=timezone.now(),
+    ).count()
+    feedback_stats = Feedback.objects.aggregate(
+        average=Avg('score'),
+        count=Count('id'),
+    )
+
+    context = {
+        'vacancies': vacancies,
+        'upcoming': upcoming,
+        'companies': companies,
+        'questions': questions,
+        'vacancy_totals': vacancy_totals,
+        'planned_count': planned_count,
+        'average_rating': feedback_stats['average'] or 0,
+        'keyword': keyword,
+        'code': code,
+        'interview_format': interview_format,
+        'format_choices': Interview.Format.choices,
+    }
+    return render(request, 'interviews/home.html', context)
+
+
+from django.contrib.auth.decorators import login_required, permission_required
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import redirect
+
+
+@login_required
+def my_applications(request):
+    """Личный раздел: отзывы текущего пользователя."""
+    applications = Feedback.objects.select_related('interview', 'author').all()
+    return render(request, 'interviews/my_applications.html', {
+        'applications': applications,
+    })
+
+
+@login_required
+@permission_required('interviews.view_interview', raise_exception=True)
+def schedule(request):
+    """Расписание собеседований — только при праве view_interview."""
+    interviews = Interview.objects.select_related('vacancy__company').all()
+    return render(request, 'interviews/schedule.html', {
+        'interviews': interviews,
+    })
+
+
+@login_required
+def management(request):
+    """Панель управления — только для суперпользователя."""
+    if not request.user.is_superuser:
+        raise PermissionDenied("Доступ только для суперпользователя")
+    counts = {
+        'companies': Company.objects.count(),
+        'vacancies': Vacancy.objects.count(),
+        'interviews': Interview.objects.count(),
+    }
+    return render(request, 'interviews/management.html', {'counts': counts})

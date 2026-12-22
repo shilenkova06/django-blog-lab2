@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>InterviewService — сервис собеседований</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; background: #f5f5f5; color: #333; }
+        header { background: #fff; border-bottom: 1px solid #e0e0e0; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { margin: 0; color: #3498db; font-size: 22px; }
+        nav a { margin-left: 20px; color: #555; text-decoration: none; font-size: 15px; }
+        .container { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+        .widgets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 40px; }
+        .widget { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .widget h3 { margin: 0 0 10px; font-size: 14px; color: #888; text-transform: uppercase; }
+        .widget .number { font-size: 36px; font-weight: 700; color: #2c3e50; }
+        .widget .sub { font-size: 13px; color: #999; margin-top: 5px; }
+        h2 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; }
+        .search-form { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+        .search-form input, .search-form select { padding: 8px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+        .search-form button { background: #3498db; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; cursor: pointer; }
+        .vacancies { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .vacancy { background: #fff; border-radius: 8px; padding: 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+        .vacancy h4 { margin: 0 0 5px; color: #3498db; font-size: 16px; }
+        .vacancy .company { font-size: 13px; color: #666; }
+        .vacancy .meta { font-size: 13px; color: #999; margin-top: 5px; }
+        .columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 30px; }
+        .column { background: #fff; border-radius: 8px; padding: 15px; }
+        .column h3 { margin-top: 0; font-size: 16px; color: #2c3e50; }
+        .column ul { padding-left: 18px; }
+        .column li { margin-bottom: 8px; font-size: 14px; }
+        footer { background: #2c3e50; color: #fff; padding: 20px 30px; margin-top: 40px; font-size: 13px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>InterviewService</h1>
+        <nav>
+            <a href="{% url 'blog:post_list' %}">Блог</a>
+            <a href="/admin/">Админка</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <h2>Три показателя из базы</h2>
+        <div class="widgets">
+            <div class="widget">
+                <h3>Открытые вакансии</h3>
+                <div class="number">{{ vacancy_totals.open }}</div>
+                <div class="sub">Всего вакансий: {{ vacancy_totals.total }}</div>
+            </div>
+            <div class="widget">
+                <h3>Ближайшие собеседования</h3>
+                <div class="number">{{ planned_count }}</div>
+                <div class="sub">Запланировано на будущие даты</div>
+            </div>
+            <div class="widget">
+                <h3>Средняя оценка</h3>
+                <div class="number">{{ average_rating|floatformat:1 }}</div>
+                <div class="sub">По отзывам после интервью</div>
+            </div>
+        </div>
+
+        <h2>Актуальные вакансии</h2>
+        <form class="search-form" method="get">
+            <input type="text" name="keyword" value="{{ keyword }}" placeholder="Специальность или навык">
+            <select name="format">
+                <option value="">Любой формат</option>
+                {% for value, label in format_choices %}
+                    <option value="{{ value }}" {% if value == interview_format %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="code" value="{{ code }}" placeholder="Код вакансии">
+            <button type="submit">Найти</button>
+        </form>
+
+        <div class="vacancies">
+            {% for vacancy in vacancies %}
+                <div class="vacancy">
+                    <h4>{{ vacancy.title }}</h4>
+                    <div class="company">{{ vacancy.company.name }}</div>
+                    <div class="meta">Навыков: {{ vacancy.skill_count }} · Код: {{ vacancy.code }}</div>
+                </div>
+            {% empty %}
+                <p>Вакансий не найдено.</p>
+            {% endfor %}
+        </div>
+
+        <div class="columns">
+            <div class="column">
+                <h3>Компании</h3>
+                <ul>
+                    {% for company in companies %}
+                        <li>{{ company.name }} — открытых вакансий: {{ company.open_vacancies }}</li>
+                    {% empty %}
+                        <li>Нет компаний.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="column">
+                <h3>Ближайшие интервью</h3>
+                <ul>
+                    {% for interview in upcoming %}
+                        <li>{{ interview.vacancy.title }} — {{ interview.scheduled_at|date:"d.m.Y H:i" }} ({{ interview.get_format_display }})</li>
+                    {% empty %}
+                        <li>Нет запланированных интервью.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="column">
+                <h3>Вопросы</h3>
+                <ul>
+                    {% for question in questions %}
+                        <li>{{ question.text|truncatewords:8 }}</li>
+                    {% empty %}
+                        <li>Нет вопросов.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        © 2026 InterviewService — учебный проект
+    </footer>
+</body>
+</html>

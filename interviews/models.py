@@ -94,6 +94,7 @@ class Vacancy(models.Model):
         Company, on_delete=models.CASCADE, related_name="vacancies",
         verbose_name="компания"
     )
+    code = models.CharField(max_length=20, unique=True, default="", verbose_name="код вакансии")
     title = models.CharField(max_length=200, verbose_name="название вакансии")
     description = models.TextField(verbose_name="описание вакансии")
     requirements = models.TextField(verbose_name="требования")

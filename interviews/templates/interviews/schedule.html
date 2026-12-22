@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>Расписание собеседований — InterviewService</title>
+</head>
+<body>
+    <h1>Расписание собеседований</h1>
+    <ul>
+        {% for interview in interviews %}
+            <li>{{ interview.vacancy.title }} — {{ interview.scheduled_at|date:"d.m.Y H:i" }} ({{ interview.get_format_display }})</li>
+        {% empty %}
+            <li>Нет собеседований.</li>
+        {% endfor %}
+    </ul>
+    <p><a href="{% url 'interviews:home' %}">На главную</a></p>
+</body>
+</html>

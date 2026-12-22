@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>Мои заявки — InterviewService</title>
+</head>
+<body>
+    <h1>Мои заявки</h1>
+    {% if applications %}
+        <ul>
+            {% for application in applications %}
+                <li>{{ application.interview.vacancy.title }} — оценка {{ application.score }}</li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Заявок пока нет.</p>
+    {% endif %}
+    <p><a href="{% url 'interviews:home' %}">На главную</a></p>
+</body>
+</html>
