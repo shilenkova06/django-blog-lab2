@@ -125,3 +125,64 @@ def management(request):
         'interviews': Interview.objects.count(),
     }
     return render(request, 'interviews/management.html', {'counts': counts})
+
+
+from django.shortcuts import get_object_or_404
+
+
+def vacancy_detail(request, pk):
+    """Страница вакансии: все сведения из ключевой и связанных таблиц."""
+    vacancy = get_object_or_404(
+        Vacancy.objects
+        .select_related('company')
+        .prefetch_related('skills', 'interviews'),
+        pk=pk,
+    )
+    interviews = vacancy.interviews.select_related('candidate', 'interviewer').all()
+    skills = vacancy.skills.all()
+    return render(request, 'interviews/vacancy_detail.html', {
+        'vacancy': vacancy,
+        'interviews': interviews,
+        'skills': skills,
+    })
+
+
+from django.shortcuts import redirect
+from .forms import VacancyForm
+
+
+def vacancy_edit(request, pk):
+    """Редактирование вакансии."""
+    vacancy = get_object_or_404(Vacancy, pk=pk)
+    if request.method == 'POST':
+        form = VacancyForm(request.POST, instance=vacancy)
+        if form.is_valid():
+            form.save()
+            return redirect('interviews:vacancy_detail', pk=vacancy.pk)
+    else:
+        form = VacancyForm(instance=vacancy)
+    return render(request, 'interviews/vacancy_edit.html', {
+        'form': form,
+        'vacancy': vacancy,
+    })
+
+
+def vacancy_delete(request, pk):
+    """Удаление вакансии с подтверждением."""
+    vacancy = get_object_or_404(Vacancy, pk=pk)
+    if request.method == 'POST':
+        vacancy.delete()
+        return redirect('interviews:home')
+    return render(request, 'interviews/vacancy_delete.html', {'vacancy': vacancy})
+
+
+def vacancy_add(request):
+    """Добавление новой вакансии."""
+    if request.method == 'POST':
+        form = VacancyForm(request.POST)
+        if form.is_valid():
+            vacancy = form.save()
+            return redirect('interviews:vacancy_detail', pk=vacancy.pk)
+    else:
+        form = VacancyForm()
+    return render(request, 'interviews/vacancy_add.html', {'form': form})

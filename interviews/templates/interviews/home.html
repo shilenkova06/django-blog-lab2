@@ -61,6 +61,7 @@
         </div>
 
         <h2>Актуальные вакансии</h2>
+        <p><a href="{% url 'interviews:vacancy_add' %}" style="display:inline-block;background:#27ae60;color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;margin-bottom:15px;">+ Добавить вакансию</a></p>
         <form class="search-form" method="get">
             <input type="text" name="keyword" value="{{ keyword }}" placeholder="Специальность или навык">
             <select name="format">
@@ -76,7 +77,7 @@
         <div class="vacancies">
             {% for vacancy in vacancies %}
                 <div class="vacancy">
-                    <h4>{{ vacancy.title }}</h4>
+                    <h4><a href="{% url 'interviews:vacancy_detail' vacancy.pk %}">{{ vacancy.title }}</a></h4>
                     <div class="company">{{ vacancy.company.name }}</div>
                     <div class="meta">Навыков: {{ vacancy.skill_count }} · Код: {{ vacancy.code }}</div>
                 </div>
